@@ -1,0 +1,66 @@
+# spring-redis-practice
+
+Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Boot에서 Redis를 직접 써 보며 익히는 학습 프로젝트.
+학습 규칙은 `~/Documents/dev/study/CLAUDE.md`의 1단계(공부)를 따르고, 진행 방식은 **따라하기 + 작은 연습**이다.
+
+## 진행
+
+- 로드맵(진행 상태·필요한 개념·AI 활용 가이드): https://claude.ai/artifact/8t4UYmdcauUZ1uk8xj48wo
+- **현재 단계: Step 0 (큰 그림)**
+- 커리큘럼: 0 큰 그림 → 1 의존성 추가 → 2 연결 설정 → 3 String → 4 직렬화 → 5a Hash·List → 5b Set·Sorted Set → 6 Spring Cache → 7 테스트 자동화(Testcontainers) → 8 실무 체크리스트
+- 단계 형식: 왜 필요한가 → 최소 개념 → 예제 코드 → 직접 확인(`.http` + redis-cli `MONITOR`/`TTL`/`TYPE`) → 연습 1개 → 체크 질문 2~3개 → 커밋
+- 다음 단계 내용은 예고만 한다. 사용자가 "다음"이라고 하면 넘어간다
+- **단계가 끝나면**(체크 질문까지 완료) 로드맵의 상태·완료일·필요한 개념(정의 포함)·체크 질문 요약·갱신 기록을 고쳐 다시 게시하고, 위 "현재 단계"를 갱신한다. AI 답을 검증한 사례가 실제로 생기면 가이드 탭의 검증 기록에 추가한다(실제로 확인한 것만)
+
+## 역할
+
+- 사용자: 예제·연습 코드를 직접 타이핑, 첫 디버깅, 커밋
+- Claude: 학습 목표가 아닌 부분만 만든다. 골격·빌드 설정, 단계별 `.http` 파일, 느린 상품 저장소(Step 4·6에서 필요할 때), Testcontainers 기반 클래스(Step 7)
+- 리뷰는 정답 코드보다 놓친 실패 경로를 질문으로 짚는다
+
+## 실습 환경
+
+- Redis: 강의 때 띄운 `my-redis` 컨테이너(`127.0.0.1:6379`)를 그대로 쓴다
+- Spring이 보내는 명령 관찰: `docker exec -it my-redis redis-cli MONITOR`
+- 이 컨테이너에는 강의 실습 데이터가 남아 있을 수 있다. `FLUSHALL`·`FLUSHDB`는 사용자 확인 후에만 실행한다
+
+## Stack
+
+> 2026-11-27 골격 생성 시 빌드 파일·의존성 해석 결과로 확인한 값.
+
+| 항목 | 버전 |
+| --- | --- |
+| Java | 21 (Gradle toolchain, Corretto 21.0.5). Gradle 자체는 JDK 17로 실행 |
+| Spring Boot / Framework | 4.2.0 / 7.1.0 |
+| Gradle | 9.9.2 (Kotlin DSL) |
+| Tomcat | 11.0.27 |
+| Jackson | 3.1.8 (`tools.jackson`) |
+| Spring Data Redis / Lettuce | Step 1에서 추가한 뒤 기록 |
+| Redis (로컬 `my-redis`) | 8.10.2 |
+
+### 명령
+
+| 용도 | 명령 |
+| --- | --- |
+| 빌드·테스트 | `./gradlew build` |
+| 로컬 실행 | `./gradlew bootRun` (8080) |
+| 의존성 확인 | `./gradlew dependencies --configuration runtimeClasspath` |
+
+### 버전별 규칙
+
+- **Boot 4 모듈 분리**: 웹 starter는 `spring-boot-starter-webmvc`, 테스트는 기능별 test starter(`spring-boot-starter-webmvc-test` 등)
+- **설정 접두사**는 `spring.data.redis.*`다. Boot 2의 `spring.redis.*`는 동작하지 않는다
+- **Spring Data Redis 4 = Jackson 3**: `GenericJacksonJsonRedisSerializer`·`JacksonJsonRedisSerializer`를 쓴다. `GenericJackson2JsonRedisSerializer`·`Jackson2JsonRedisSerializer`는 deprecated. 새 Generic 직렬화기는 default typing이 기본으로 꺼져 있다 (공식 업그레이드 가이드)
+- **Jackson 3** 코어·databind 패키지는 `tools.jackson.*`다. 애노테이션은 `com.fasterxml.jackson.annotation` 그대로
+- **Testcontainers**: `GenericContainer`로 Redis를 띄우면 `@ServiceConnection(name = "redis")`로 이름을 지정해야 연결 정보가 주입된다 (Spring Boot 공식 문서)
+- Lettuce timeout 기본값은 단정하지 않는다. Step 2에서 측정한 값을 여기에 기록한다
+
+### 컨벤션
+
+- 패키지: `com.study.redis.<기능>` (예: `auth`, `product`)
+- Redis 키 이름: `도메인:식별자:속성` (예: `auth:code:01012345678`)
+- 테스트 메서드명 `given…_when…_then…`, `@DisplayName`은 한국어
+
+### 운영 메모
+
+- Docker Engine 20.10.22는 업스트림 지원이 끝난 버전이다. Testcontainers 2.x와의 호환은 Step 7에서 실행으로 확인한다
