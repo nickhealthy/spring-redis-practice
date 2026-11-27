@@ -1,0 +1,3 @@
+### Step 2. Redis 연결 확인 (PING)
+# redis-cli MONITOR 창에 "PING"이 찍히는지 함께 본다
+GET http://localhost:8080/redis/ping

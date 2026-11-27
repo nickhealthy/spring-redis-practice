@@ -6,7 +6,7 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 ## 진행
 
 - 로드맵(진행 상태·필요한 개념·AI 활용 가이드): https://claude.ai/artifact/8t4UYmdcauUZ1uk8xj48wo
-- **현재 단계: Step 0 (큰 그림)**
+- **현재 단계: Step 3 (String)** — Step 0~2 완료 (2026-11-27)
 - 커리큘럼: 0 큰 그림 → 1 의존성 추가 → 2 연결 설정 → 3 String → 4 직렬화 → 5a Hash·List → 5b Set·Sorted Set → 6 Spring Cache → 7 테스트 자동화(Testcontainers) → 8 실무 체크리스트
 - 단계 형식: 왜 필요한가 → 최소 개념 → 예제 코드 → 직접 확인(`.http` + redis-cli `MONITOR`/`TTL`/`TYPE`) → 연습 1개 → 체크 질문 2~3개 → 커밋
 - 다음 단계 내용은 예고만 한다. 사용자가 "다음"이라고 하면 넘어간다
@@ -35,7 +35,8 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 | Gradle | 9.9.2 (Kotlin DSL) |
 | Tomcat | 11.0.27 |
 | Jackson | 3.1.8 (`tools.jackson`) |
-| Spring Data Redis / Lettuce | Step 1에서 추가한 뒤 기록 |
+| Lombok | 1.18.48 (build 파일에 버전을 직접 적음. Boot 4.2.0 관리 버전과 같음) |
+| Spring Data Redis / Lettuce | 4.2.0 / 7.8.0.RELEASE (전이 의존성: Netty 4.2.20, reactor-core 3.9.0) |
 | Redis (로컬 `my-redis`) | 8.10.2 |
 
 ### 명령
@@ -53,7 +54,9 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 - **Spring Data Redis 4 = Jackson 3**: `GenericJacksonJsonRedisSerializer`·`JacksonJsonRedisSerializer`를 쓴다. `GenericJackson2JsonRedisSerializer`·`Jackson2JsonRedisSerializer`는 deprecated. 새 Generic 직렬화기는 default typing이 기본으로 꺼져 있다 (공식 업그레이드 가이드)
 - **Jackson 3** 코어·databind 패키지는 `tools.jackson.*`다. 애노테이션은 `com.fasterxml.jackson.annotation` 그대로
 - **Testcontainers**: `GenericContainer`로 Redis를 띄우면 `@ServiceConnection(name = "redis")`로 이름을 지정해야 연결 정보가 주입된다 (Spring Boot 공식 문서)
-- Lettuce timeout 기본값은 단정하지 않는다. Step 2에서 측정한 값을 여기에 기록한다
+- **Lettuce timeout**: `spring.data.redis.timeout`을 비우면 Boot가 commandTimeout을 설정하지 않아(`LettuceConnectionConfiguration` 161행) Lettuce 기본값인 60초 동안 기다린다 (2026-11-27 `docker pause` 실험으로 측정). 항상 명시한다
+- **지연 연결**: `LettuceConnectionFactory`는 첫 명령 때 연결한다(`eagerInitialization = false`). Redis가 없어도 앱은 기동하므로 기동 성공 ≠ Redis 연결 성공
+- **예외는 Spring 타입으로 잡는다**: Lettuce 예외는 `LettuceExceptionConverter`가 변환한다. 명령 timeout → `QueryTimeoutException`, 연결 실패 → `RedisConnectionFailureException`
 
 ### 컨벤션
 

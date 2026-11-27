@@ -1,3 +1,11 @@
 spring:
   application:
     name: spring-redis-practice
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # 캐시 조회가 1초를 넘기면 빠르게 실패 처리
+      timeout: 1s
+      connect-timeout: 1s
+#debug: true
