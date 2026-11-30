@@ -51,6 +51,7 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 
 - **Boot 4 모듈 분리**: 웹 starter는 `spring-boot-starter-webmvc`, 테스트는 기능별 test starter(`spring-boot-starter-webmvc-test` 등)
 - **설정 접두사**는 `spring.data.redis.*`다. Boot 2의 `spring.redis.*`는 동작하지 않는다
+- **만료 시간은 `Duration`으로**: `ValueOperations`의 `long, TimeUnit` 오버로드(`set`, `setIfAbsent`, `setIfPresent`, `setGet`)는 Spring Data Redis 4.1부터 deprecated. `Duration`이나 `Expiration`을 받는 메서드를 쓴다
 - **Spring Data Redis 4 = Jackson 3**: `GenericJacksonJsonRedisSerializer`·`JacksonJsonRedisSerializer`를 쓴다. `GenericJackson2JsonRedisSerializer`·`Jackson2JsonRedisSerializer`는 deprecated. 새 Generic 직렬화기는 default typing이 기본으로 꺼져 있다 (공식 업그레이드 가이드)
 - **Jackson 3** 코어·databind 패키지는 `tools.jackson.*`다. 애노테이션은 `com.fasterxml.jackson.annotation` 그대로
 - **Testcontainers**: `GenericContainer`로 Redis를 띄우면 `@ServiceConnection(name = "redis")`로 이름을 지정해야 연결 정보가 주입된다 (Spring Boot 공식 문서)
@@ -61,6 +62,8 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 ### 컨벤션
 
 - 패키지: `com.study.redis.<기능>` (예: `auth`, `product`)
+- 계층: Controller(입력 형식 검증, 요청·응답 변환) → Service(Redis 로직). 연결 확인용 `connection` 패키지만 예외
+- Lombok `@RequiredArgsConstructor`로 생성자 주입
 - Redis 키 이름: `도메인:식별자:속성` (예: `auth:code:01012345678`)
 - 테스트 메서드명 `given…_when…_then…`, `@DisplayName`은 한국어
 

@@ -1,0 +1,36 @@
+### 인증번호 발급 (응답의 code를 다음 요청에서 쓴다)
+POST http://localhost:8080/auth-codes
+Content-Type: application/json
+
+{"phone": "01012345678"}
+
+> {%
+    client.global.set("code", response.body.code);
+%}
+
+### 인증번호 검증: 방금 받은 번호
+POST http://localhost:8080/auth-codes/verify
+Content-Type: application/json
+
+{"phone": "01012345678", "code": "{{code}}"}
+
+### 인증번호 검증: 틀린 번호
+POST http://localhost:8080/auth-codes/verify
+Content-Type: application/json
+
+{"phone": "01012345678", "code": "000000"}
+
+### 전화번호 형식 오류 → 400
+POST http://localhost:8080/auth-codes
+Content-Type: application/json
+
+{"phone": "abc"}
+
+### 상품 조회수 증가
+POST http://localhost:8080/products/1/views
+
+### 상품 조회수 조회
+GET http://localhost:8080/products/1/views
+
+### 연습: 하루 1회 출석 체크 (구현한 뒤 사용)
+POST http://localhost:8080/attendance/7
