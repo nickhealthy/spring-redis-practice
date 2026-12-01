@@ -1,10 +1,9 @@
 package com.study.redis;
 
+import com.study.redis.support.RedisIntegrationTestSupport;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class SpringRedisPracticeApplicationTests {
+class SpringRedisPracticeApplicationTests extends RedisIntegrationTestSupport {
 
 	@Test
 	void contextLoads() {
