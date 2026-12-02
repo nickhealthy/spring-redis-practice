@@ -6,7 +6,7 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 ## 진행
 
 - 로드맵(진행 상태·필요한 개념·AI 활용 가이드): https://claude.ai/artifact/8t4UYmdcauUZ1uk8xj48wo
-- **현재 단계: Step 4 (직렬화)** — Step 0~3 완료 (String 2026-12-06). 테스트 작성 연습과 인증번호 선택 연습(DEL 결과로 판단, 시도 횟수 제한) 진행 중. 출석 체크·테스트 환경 변경은 아직 커밋 전
+- **현재 단계: Step 4 (직렬화)** — Step 0~3 완료 (String 2026-12-06). 인증번호 선택 연습(DEL 결과로 판단, 시도 횟수 제한) 완료. 인증번호 테스트 5개 작성(2026-12-07), 남은 테스트 과제는 출석 3개·조회수 1개·동시 증가 도전
 - 복습에서 약했던 곳: 두 종류의 null(데이터 없음 vs 파이프라인), UTC↔한국 시각 환산 방향, 확인 후 행동(check-then-act) 경쟁
 - 커리큘럼: 0 큰 그림 → 1 의존성 추가 → 2 연결 설정 → 3 String → 4 직렬화 → 5a Hash·List → 5b Set·Sorted Set → 6 Spring Cache → 7 테스트 자동화(Testcontainers) → 8 실무 체크리스트
 - 단계 형식: 왜 필요한가 → 최소 개념 → 예제 코드 → 직접 확인(`.http` + redis-cli `MONITOR`/`TTL`/`TYPE`) → 연습 1개 → 체크 질문 2~3개 → 커밋
