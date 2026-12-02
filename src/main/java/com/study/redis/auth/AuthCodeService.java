@@ -16,22 +16,29 @@ public class AuthCodeService {
 
     private final StringRedisTemplate redisTemplate;
     private final AuthCodeGenerator codeGenerator;
+    private final VerifyAttemptLimiter attemptLimiter;
 
     public String issue(String phone) {
         String code = codeGenerator.generate();
         redisTemplate.opsForValue().set(key(phone), code, CODE_TTL);
+        attemptLimiter.reset(phone); // 새 번호에는 인증번호를 새로 준다.
         return code;
     }
 
     public boolean verify(String phone, String inputCode) {
+        // 시도 횟수 체크, INCR 원자적 연산으로 스레드 안전
+        if (!attemptLimiter.tryAcquire(phone)) {
+            throw new TooManyVerifyAttemptsException();
+        }
+
         String key = key(phone);
         String savedCode = redisTemplate.opsForValue().get(key);
         // 만료된 키를 GET하면 null이 반환되므로, "만료되었거나 발급한 적 없음" 처리
         if (savedCode == null || !savedCode.equals(inputCode)) {
             return false;
         }
-        redisTemplate.delete(key); // 한 번 사용한 인증번호는 다시 못 쓰게 지운다.
-        return true;
+
+        return Boolean.TRUE.equals(redisTemplate.delete(key)); // 한 번 사용한 인증번호는 다시 못 쓰게 지운다.
     }
 
     /**

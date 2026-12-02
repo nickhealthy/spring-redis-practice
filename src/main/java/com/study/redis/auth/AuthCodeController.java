@@ -6,6 +6,7 @@ import com.study.redis.auth.response.IssueResponse;
 import com.study.redis.auth.response.VerifyResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -31,6 +32,11 @@ public class AuthCodeController {
     public VerifyResponse verify(@RequestBody VerifyRequest request) {
         validatePhone(request.phone());
         return new VerifyResponse(authCodeService.verify(request.phone(), request.code()));
+    }
+
+    @ExceptionHandler(TooManyVerifyAttemptsException.class)
+    public ProblemDetail handleTooManyAttempts(TooManyVerifyAttemptsException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
     }
 
     private void validatePhone(String phone) {
