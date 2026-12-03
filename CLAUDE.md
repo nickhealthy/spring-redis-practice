@@ -6,7 +6,7 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 ## 진행
 
 - 로드맵(진행 상태·필요한 개념·AI 활용 가이드): https://claude.ai/artifact/8t4UYmdcauUZ1uk8xj48wo
-- **현재 단계: Step 4 (직렬화)** — Step 0~3 완료 (String 2026-12-06). 인증번호 선택 연습(DEL 결과로 판단, 시도 횟수 제한) 완료. 인증번호 테스트 5개 작성(2026-12-07), 남은 테스트 과제는 출석 3개·조회수 1개·동시 증가 도전
+- **현재 단계: Step 5a (Hash · List)** — Step 0~4 완료 (직렬화 2026-12-03, 세 방식 V1·V2·V3 모두 유지, 체크 질문 3개는 답변 전). Hash · List 예제(장바구니 `cart`, 최근 본 상품 `recent`)와 연습(회원 포인트 `member`)은 사용자가 타이핑할 차례. 남은 테스트 과제는 출석 3개·조회수 1개·동시 증가 도전, 인증번호 테스트의 `"000000"` 고정값 문제
 - 복습에서 약했던 곳: 두 종류의 null(데이터 없음 vs 파이프라인), UTC↔한국 시각 환산 방향, 확인 후 행동(check-then-act) 경쟁
 - 커리큘럼: 0 큰 그림 → 1 의존성 추가 → 2 연결 설정 → 3 String → 4 직렬화 → 5a Hash·List → 5b Set·Sorted Set → 6 Spring Cache → 7 테스트 자동화(Testcontainers) → 8 실무 체크리스트
 - 단계 형식: 왜 필요한가 → 최소 개념 → 예제 코드 → 직접 확인(`.http` + redis-cli `MONITOR`/`TTL`/`TYPE`) → 연습 1개 → 체크 질문 2~3개 → 커밋
@@ -23,6 +23,8 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 
 - Redis: 강의 때 띄운 `my-redis` 컨테이너(`127.0.0.1:6379`)를 그대로 쓴다
 - Spring이 보내는 명령 관찰: `docker exec -it my-redis redis-cli MONITOR`
+  - MONITOR는 서버가 ASCII 밖 바이트를 `\xHH`로 바꿔 보낸다(`--raw`로 안 바뀜). 한글로 보려면 `docker exec my-redis redis-cli monitor | perl -pe 'BEGIN{$|=1} s/\\x([0-9a-f]{2})/chr(hex($1))/ge'`
+  - 대화형 redis-cli의 GET에서 한글이 `\x..`로 보이면 `redis-cli --raw`로 접속한다
 - 이 컨테이너에는 강의 실습 데이터가 남아 있을 수 있다. `FLUSHALL`·`FLUSHDB`는 사용자 확인 후에만 실행한다
 
 ## Stack
@@ -59,6 +61,7 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 - **만료 시간은 `Duration`으로**: `ValueOperations`의 `long, TimeUnit` 오버로드(`set`, `setIfAbsent`, `setIfPresent`, `setGet`)는 Spring Data Redis 4.1부터 deprecated. `Duration`이나 `Expiration`을 받는 메서드를 쓴다
 - **Spring Data Redis 4 = Jackson 3**: `GenericJacksonJsonRedisSerializer`·`JacksonJsonRedisSerializer`를 쓴다. `GenericJackson2JsonRedisSerializer`·`Jackson2JsonRedisSerializer`는 deprecated. 새 Generic 직렬화기는 default typing이 기본으로 꺼져 있다 (공식 업그레이드 가이드)
 - **Jackson 3** 코어·databind 패키지는 `tools.jackson.*`다. 애노테이션은 `com.fasterxml.jackson.annotation` 그대로
+- **Jackson 3 예외는 unchecked**(`JacksonException extends RuntimeException`)라 try-catch 없이 쓴다. `JsonMapper`는 Boot가 등록한 빈을 주입받아 쓴다(`new JsonMapper()`로 만들면 앱 전체 Jackson 설정과 어긋남)
 - **Testcontainers**: `GenericContainer`로 Redis를 띄우면 `@ServiceConnection(name = "redis")`로 이름을 지정해야 연결 정보가 주입된다 (Spring Boot 공식 문서)
 - **Lettuce timeout**: `spring.data.redis.timeout`을 비우면 Boot가 commandTimeout을 설정하지 않아(`LettuceConnectionConfiguration` 161행) Lettuce 기본값인 60초 동안 기다린다 (2026-11-27 `docker pause` 실험으로 측정). 항상 명시한다
 - **지연 연결**: `LettuceConnectionFactory`는 첫 명령 때 연결한다(`eagerInitialization = false`). Redis가 없어도 앱은 기동하므로 기동 성공 ≠ Redis 연결 성공
@@ -69,6 +72,7 @@ Redis 강의(상위 폴더 `Lession*.pdf`, Lession 1~16)를 마친 뒤 Spring Bo
 - 패키지: `com.study.redis.<기능>` (예: `auth`, `product`)
 - 계층: Controller(입력 형식 검증, 요청·응답 변환) → Service(Redis 로직). 연결 확인용 `connection` 패키지만 예외
 - Lombok `@RequiredArgsConstructor`로 생성자 주입
+- 설정 클래스는 `config` 패키지에 `*Config` 이름으로 둔다. 직접 등록하는 `RedisTemplate` 빈은 `redisTemplate`이라는 이름을 쓰지 않는다(Boot 기본 빈이 빠짐). 클래스 이름에서 나온 빈 이름과 `@Bean` 메서드 이름이 겹치면 기동이 실패한다
 - Redis 키 이름: `도메인:식별자:속성` (예: `auth:code:01012345678`)
 - 테스트 메서드명 `given…_when…_then…`, `@DisplayName`은 한국어
 - 통합 테스트는 `support.RedisIntegrationTestSupport`를 상속한다 (테스트 컨테이너 Redis, 테스트마다 `flushDb`). 로컬 `my-redis`에 붙는 테스트를 만들지 않는다
