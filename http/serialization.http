@@ -1,0 +1,8 @@
+### 상품 상세 조회 (첫 요청: 캐시에 없어서 원본 저장소를 거친다)
+GET http://localhost:8080/products/1
+
+### 상품 상세 조회 (두 번째 요청: 응답 시간을 첫 요청과 비교한다)
+GET http://localhost:8080/products/1
+
+### 없는 상품 → 404
+GET http://localhost:8080/products/9
